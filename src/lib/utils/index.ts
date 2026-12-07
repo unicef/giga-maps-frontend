@@ -16,6 +16,7 @@ export const LanguageSuffixes = {
   en: { thousand: 'k', million: 'M', billion: 'B', trillion: 'T' },
   es: { thousand: ' mil', million: 'M', billion: 'MM', trillion: 'B' },
   pt: { thousand: ' mil', million: 'M', billion: 'B', trillion: 'T' },
+  fr: { thousand: ' k', million: ' M', billion: ' Md', trillion: ' Bn' },
 } as Record<string, { thousand: string; million: string; billion: string; trillion: string }>
 
 function formatCompact(value: number, divisor: number, suffix: string) {
