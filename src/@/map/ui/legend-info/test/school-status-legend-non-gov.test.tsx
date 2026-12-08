@@ -11,8 +11,8 @@ const { setNonGovLegendMode, nonGovLegendModeStore } = vi.hoisted(() => {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { createEvent, createStore } =
     require('effector') as typeof import('effector');
-  const setMode = createEvent<'none' | 'extra' | 'only'>();
-  const store = createStore<'none' | 'extra' | 'only'>('none').on(
+  const setMode = createEvent<'none' | 'extra' | 'mutedUnknown'>();
+  const store = createStore<'none' | 'extra' | 'mutedUnknown'>('none').on(
     setMode,
     (_, mode) => mode,
   );
@@ -54,15 +54,17 @@ describe('SchoolStatusLegend non-gov data row', () => {
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
-  test('non-engaged country: only non-gov data, ticked and disabled', () => {
-    setNonGovLegendMode('only');
+  test('non-engaged country: the three statuses as filters, no non-gov row', () => {
+    setNonGovLegendMode('mutedUnknown');
     renderLegend(true);
 
-    expect(screen.queryByText('Connected')).not.toBeInTheDocument();
-    expect(screen.queryByText('Unknown')).not.toBeInTheDocument();
-    const checkbox = screen.getByRole('checkbox', { name: 'Non-gov data' });
-    expect(checkbox).toBeChecked();
-    expect(checkbox).toBeDisabled();
+    expect(screen.getByText('Connected')).toBeInTheDocument();
+    expect(screen.getByText('Unknown')).toBeInTheDocument();
+    expect(screen.queryByText('Non-gov data')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(3);
+    screen
+      .getAllByRole('checkbox')
+      .forEach((checkbox) => expect(checkbox).toBeEnabled());
   });
 
   test('focusing the row opens its tooltip', async () => {

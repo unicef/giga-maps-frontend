@@ -27,3 +27,19 @@ export const hasNonEngagedCountries = (
       country.school_data_type &&
       country.school_data_type !== ENGAGED_SCHOOL_DATA_TYPE,
   );
+
+export const isUnknownDotMuted = (
+  {
+    engagedCountryIds,
+    isCountryEngaged,
+  }: { engagedCountryIds: number[] | null; isCountryEngaged: boolean },
+  isGlobalView: boolean,
+  countryId?: number,
+): boolean => {
+  if (!isGlobalView) return !isCountryEngaged;
+  return (
+    !!engagedCountryIds &&
+    countryId != null &&
+    !engagedCountryIds.includes(countryId)
+  );
+};

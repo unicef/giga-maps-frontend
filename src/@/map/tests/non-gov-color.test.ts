@@ -1,27 +1,28 @@
 import type { Map } from 'mapbox-gl';
 
+import { isUnknownDotMuted } from '~/@/country/school-data-type';
+
 import { stylePaintData } from '../map.constant';
-import { createSchoolLayer, withNonGovColor } from '../utils';
+import {
+  createSchoolLayer,
+  createSelectedLayer,
+  getCoveragePaint,
+  getUnknownDotColor,
+} from '../utils';
 
-const statusColor = [
-  'match',
-  ['get', 'connectivity_status'],
-  'connected',
-  '#0f0',
-  '#00f',
-];
-const nonGovColor = '#183856';
+const unknownColor = '#00f';
+const nonGovColor = '#1a3c5c';
 
-describe('withNonGovColor', () => {
-  test('leaves the colour untouched without non-gov options', () => {
+describe('getUnknownDotColor', () => {
+  test('keeps the Unknown colour without non-gov options', () => {
     expect(
-      withNonGovColor(statusColor, { nonGovColor, isGlobalView: true }),
-    ).toBe(statusColor);
+      getUnknownDotColor(unknownColor, { nonGovColor, isGlobalView: true }),
+    ).toBe(unknownColor);
   });
 
-  test('mutes every dot of a non-engaged country in country view', () => {
+  test('mutes Unknown in a non-engaged country view', () => {
     expect(
-      withNonGovColor(statusColor, {
+      getUnknownDotColor(unknownColor, {
         nonGovColor,
         isGlobalView: false,
         nonGovDots: { engagedCountryIds: [1], isCountryEngaged: false },
@@ -29,19 +30,19 @@ describe('withNonGovColor', () => {
     ).toBe(nonGovColor);
   });
 
-  test('keeps an engaged country unchanged in country view', () => {
+  test('keeps Unknown blue in an engaged country view', () => {
     expect(
-      withNonGovColor(statusColor, {
+      getUnknownDotColor(unknownColor, {
         nonGovColor,
         isGlobalView: false,
         nonGovDots: { engagedCountryIds: [1], isCountryEngaged: true },
       }),
-    ).toBe(statusColor);
+    ).toBe(unknownColor);
   });
 
-  test('colours by country_id in global view, and keeps tiles without it as they are', () => {
+  test('picks the Unknown colour by country_id in global view, and keeps tiles without it as they are', () => {
     expect(
-      withNonGovColor(statusColor, {
+      getUnknownDotColor(unknownColor, {
         nonGovColor,
         isGlobalView: true,
         nonGovDots: { engagedCountryIds: [1, 4], isCountryEngaged: true },
@@ -49,29 +50,29 @@ describe('withNonGovColor', () => {
     ).toEqual([
       'case',
       ['has', 'country_id'],
-      ['match', ['get', 'country_id'], [1, 4], statusColor, nonGovColor],
-      statusColor,
+      ['match', ['get', 'country_id'], [1, 4], unknownColor, nonGovColor],
+      unknownColor,
     ]);
   });
 
-  test('mutes every dot carrying a country_id when no country is engaged', () => {
+  test('mutes Unknown on every dot carrying a country_id when no country is engaged', () => {
     expect(
-      withNonGovColor(statusColor, {
+      getUnknownDotColor(unknownColor, {
         nonGovColor,
         isGlobalView: true,
         nonGovDots: { engagedCountryIds: [], isCountryEngaged: true },
       }),
-    ).toEqual(['case', ['has', 'country_id'], nonGovColor, statusColor]);
+    ).toEqual(['case', ['has', 'country_id'], nonGovColor, unknownColor]);
   });
 
   test('keeps the map as it was while the backend does not send school_data_type', () => {
     expect(
-      withNonGovColor(statusColor, {
+      getUnknownDotColor(unknownColor, {
         nonGovColor,
         isGlobalView: true,
         nonGovDots: { engagedCountryIds: null, isCountryEngaged: true },
       }),
-    ).toBe(statusColor);
+    ).toBe(unknownColor);
   });
 });
 
@@ -103,10 +104,21 @@ describe('createSchoolLayer with non-gov dots', () => {
       nonGovDots: { engagedCountryIds: [1], isCountryEngaged: false },
     });
 
+    const { dark } = stylePaintData;
     expect(setPaintProperty).toHaveBeenCalledWith(
       'status-layer',
       'circle-color',
-      stylePaintData.dark.nonGov,
+      [
+        'match',
+        ['get', 'connectivity_status'],
+        'connected',
+        dark.connected,
+        'not_connected',
+        dark.not_connected,
+        'unknown',
+        dark.nonGov,
+        dark.nonGov,
+      ],
     );
   });
 
@@ -132,9 +144,91 @@ describe('createSchoolLayer with non-gov dots', () => {
   });
 });
 
+describe('speed and coverage layers with non-gov dots', () => {
+  const countryRoute = {
+    map: false,
+    country: true,
+    schools: false,
+    entity: false,
+    entityView: false,
+  };
+
+  test('repaints a reused speed layer with only Unknown muted', () => {
+    const setPaintProperty = vi.fn();
+    const map = {
+      getLayer: vi.fn(() => ({ source: 'schools' })),
+      setLayerZoomRange: vi.fn(),
+      setLayoutProperty: vi.fn(),
+      setPaintProperty,
+    } as unknown as Map;
+    const { dark } = stylePaintData;
+
+    createSelectedLayer(map, {
+      id: 'speed-layer',
+      isDynamicLayer: false,
+      isLive: true,
+      paintData: dark,
+      options: {},
+      mapRoute: countryRoute,
+      isMobile: false,
+      nonGovDots: { engagedCountryIds: [1], isCountryEngaged: false },
+    });
+
+    const circleColor = JSON.stringify(
+      setPaintProperty.mock.calls.find(
+        ([, property]) => property === 'circle-color',
+      )?.[2],
+    );
+    expect(circleColor).toContain(`"good","${dark.good}"`);
+    expect(circleColor).toContain(`"unknown","${dark.nonGov}"`);
+    expect(circleColor).not.toContain(`"unknown","${dark.unknown}"`);
+  });
+
+  test('coverage keeps its colours and mutes only Unknown', () => {
+    const { dark } = stylePaintData;
+    const circleColor = getCoveragePaint(dark, false, dark.nonGov)[
+      'circle-color'
+    ] as unknown[];
+
+    expect(circleColor).toContain(dark.good);
+    expect(circleColor.slice(-3)).toEqual([
+      'unknown',
+      dark.nonGov,
+      dark.nonGov,
+    ]);
+  });
+});
+
 describe('non-gov paint data', () => {
   test('uses the ticket colours for dark and light themes', () => {
-    expect(stylePaintData.dark.nonGov).toBe('#183856');
-    expect(stylePaintData.light.nonGov).toBe('#c8c7c9');
+    expect(stylePaintData.dark.nonGov).toBe('#1a3c5c');
+    expect(stylePaintData.light.nonGov).toBe('#b0d7fa');
+  });
+});
+
+describe('isUnknownDotMuted', () => {
+  const nonGovDots = { engagedCountryIds: [1, 2], isCountryEngaged: true };
+
+  it('follows the selected country in country view', () => {
+    expect(isUnknownDotMuted(nonGovDots, false, 99)).toBe(false);
+    expect(
+      isUnknownDotMuted({ ...nonGovDots, isCountryEngaged: false }, false, 1),
+    ).toBe(true);
+  });
+
+  it('follows the clicked dot country in global view', () => {
+    expect(isUnknownDotMuted(nonGovDots, true, 1)).toBe(false);
+    expect(isUnknownDotMuted(nonGovDots, true, 3)).toBe(true);
+  });
+
+  it('keeps the usual colour when the country is unknown', () => {
+    expect(isUnknownDotMuted(nonGovDots, true)).toBe(false);
+    expect(
+      isUnknownDotMuted(
+        { engagedCountryIds: null, isCountryEngaged: true },
+        true,
+        3,
+      ),
+    ).toBe(false);
   });
 });

@@ -18,12 +18,12 @@ import {
   $countryId,
   $countryMapping,
   $countrySearchString,
-  $isCountryEngaged,
   $nonGovDotOptions,
   $schoolFocusLatLng,
   countryReceived,
   setSchoolFocusLatLng,
 } from '~/@/country/country.model';
+import { isUnknownDotMuted } from '~/@/country/school-data-type';
 import { EntityType } from '~/@/entities';
 import {
   $activeEntityTypes,
@@ -55,7 +55,6 @@ import {
   onTimeoutTimePlayer,
   schoolStatsMap,
 } from '~/@/sidebar/sidebar.model';
-import { ConnectivityStatusDistribution } from '~/@/sidebar/sidebar.constant';
 import {
   fetchAdvanceFilterFx,
   fetchCountriesFx,
@@ -414,24 +413,6 @@ const $entityPageSelection = $getSchoolParams.map(
   }),
 );
 
-const allConnectivityStatuses = Object.values(ConnectivityStatusDistribution);
-// The legend of a non-engaged country has no status checkboxes, so a status unticked in
-// another country would hide its dots with no way to bring them back.
-const $mapSchoolLegendsByEntity = combine(
-  $staticLegendsSelectedByEntity,
-  $isCountryEngaged,
-  $mapRoutes,
-  (legendsByEntity, isCountryEngaged, mapRoute) =>
-    mapRoute.map || isCountryEngaged
-      ? legendsByEntity
-      : (Object.fromEntries(
-        Object.values(EntityType).map((entityType) => [
-          entityType,
-          allConnectivityStatuses,
-        ]),
-      ) as typeof legendsByEntity),
-);
-
 export const gigaLayerSource = combine({
   selectedLayerIds: $selectedLayers,
   map: $map,
@@ -440,7 +421,7 @@ export const gigaLayerSource = combine({
   intervalUnitByEntity: $historyIntervalUnitByEntity,
   connectivityBenchMarkByEntity: $connectivityBenchMarkByEntity,
   lastAvailableDatesByEntity: $lastAvailableDatesByEntity,
-  schoolLegendsByEntity: $mapSchoolLegendsByEntity,
+  schoolLegendsByEntity: $staticLegendsSelectedByEntity,
   coverageFilterByEntity: $coverageFilterByEntity,
   layerUtils: $layerUtils,
   connectivitySpeedFilterByEntity: $connectivitySpeedFilterByEntity,
@@ -507,7 +488,7 @@ sample({
   clock: merge([
     $zoomState,
     $statusLayerIdByEntity,
-    $mapSchoolLegendsByEntity,
+    $staticLegendsSelectedByEntity,
     $nonGovDotOptions,
     timePlayerActive,
   ]),
@@ -518,7 +499,7 @@ sample({
 });
 
 sample({
-  clock: merge([$selectedLayerIdByEntity]),
+  clock: merge([$selectedLayerIdByEntity, $nonGovDotOptions]),
   source: gigaLayerSource,
   fn: combineGigaFn({}),
   filter: mapLayerFilter,
@@ -592,12 +573,12 @@ sample({
 });
 
 sample({
-  clock: $mapSchoolLegendsByEntity,
+  clock: $staticLegendsSelectedByEntity,
   source: combine({
     map: $map,
     lastSelectedLayer: $selectedGigaLayers,
     activeEntityTypes: $activeEntityTypes,
-    schoolLegendsByEntity: $mapSchoolLegendsByEntity,
+    schoolLegendsByEntity: $staticLegendsSelectedByEntity,
   }),
   fn: (source, legendsSelectedByEntity) => ({
     legendsSelectedByEntity,
@@ -676,10 +657,21 @@ sample({
 export const $schoolPopupConnectivityMap = $schoolClickData.map((data) =>
   data?.length ? schoolStatsMap(data[0]) : null,
 );
+// The popup's Unknown mark matches the muted dot it was opened from.
+export const $popupStylePaintData = combine(
+  $stylePaintData,
+  $nonGovDotOptions,
+  $mapRoutes,
+  $activeSchoolPopup,
+  (paint, nonGovDots, routes, popup) =>
+    isUnknownDotMuted(nonGovDots, Boolean(routes.map), popup?.countryId)
+      ? { ...paint, unknown: paint.nonGov }
+      : paint,
+);
 export const $schoolPopupData = combine({
   entityType: $schoolClickedEntityType,
   feature: $schoolPopupConnectivityMap,
-  stylePaintData: $stylePaintData,
+  stylePaintData: $popupStylePaintData,
   layerUtils: $layerUtils,
 });
 
@@ -689,7 +681,7 @@ export const $dublicateSchoolPopupConnectivityMap =
   );
 export const $dublicateSchoolPopupData = combine({
   feature: $dublicateSchoolPopupConnectivityMap,
-  stylePaintData: $stylePaintData,
+  stylePaintData: $popupStylePaintData,
   layerUtils: $layerUtils,
 });
 
