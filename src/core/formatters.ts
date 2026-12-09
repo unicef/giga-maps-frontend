@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/unbound-method */
 import { format, Interval, Locale } from 'date-fns';
 import i18next from 'i18next';
-import { enUS, es as esES, pt } from 'date-fns/locale';
+import { enUS, es as esES, fr, pt } from 'date-fns/locale';
 import { humanFormat } from '~/lib/human-format';
 
 const numberLocale = 'en-US';
@@ -9,7 +9,8 @@ const numberLocale = 'en-US';
 const dateLocales: { [key: string]: Locale } = {
   en: enUS,
   es: esES,
-  pt
+  pt,
+  fr,
   // Add more locales as needed
 };
 
