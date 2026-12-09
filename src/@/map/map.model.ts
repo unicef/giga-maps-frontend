@@ -155,6 +155,7 @@ type EntityDotPopupPayload = {
   entityType: EntityType;
   geopoint?: GeoJSONPoint | null;
   allowDublicateSchoolIds?: boolean;
+  countryId?: number;
 };
 
 export const setPopupOnClickDot = createEvent<EntityDotPopupPayload | null>();

@@ -331,6 +331,7 @@ export const createAndUpdateMapLayer = ({
           mapRoute,
           options,
           entityConfig: config,
+          nonGovDots,
         });
       } else if (transitionZoom != null) {
         createSelectedLayer(map, {
@@ -342,6 +343,7 @@ export const createAndUpdateMapLayer = ({
           mapRoute,
           options: { ...options, maxzoom: transitionZoom },
           entityConfig: schoolCircleConfig,
+          nonGovDots,
         });
         createSelectedSymbolLayer(map, {
           id: layerIdStr,
@@ -353,6 +355,7 @@ export const createAndUpdateMapLayer = ({
           mapRoute,
           options: { ...options, minzoom: symbolMinZoom },
           entityConfig: config,
+          nonGovDots,
         });
       } else {
         hideLayer(map, circleLayerId);
@@ -366,6 +369,7 @@ export const createAndUpdateMapLayer = ({
           mapRoute,
           options,
           entityConfig: config,
+          nonGovDots,
         });
       }
     }

@@ -22,9 +22,9 @@ import {
   TooltipTrigger,
 } from '~/components/ui/tooltip';
 import { PointCoordinates } from '~/core/global-types';
+import { $popupStylePaintData } from '../../map.init';
 import {
   $dublicateSchoolClickData,
-  $stylePaintData,
   setSchoolIdsOnPopupClickDot,
 } from '../../map.model';
 import { UNKNOWN } from '../../map.types';
@@ -64,7 +64,7 @@ export default function DublicateSchoolPopup({
   // effector stores & flags
   const globalFetchStore = useStore($dublicateSchoolClickData) as any; // shape may vary
   const isPending = useStore(fetchDublicateSchoolPopupDataFx.pending);
-  const stylePaintData = useStore($stylePaintData);
+  const stylePaintData = useStore($popupStylePaintData);
   const layerUtils = useStore($layerUtils);
 
   // derived from layer utils (kept from your code)

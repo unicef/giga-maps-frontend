@@ -2,7 +2,7 @@ import { useStore } from 'effector-react';
 import { Info } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { $country } from '~/@/country/country.model';
+import { $country, $nonGovLegendMode } from '~/@/country/country.model';
 import { EntityType } from '~/@/entities/types/base-entity.type';
 import EntityLegendIndicator from '~/@/entities/ui/entity-legend-indicator';
 import { $stylePaintData } from '~/@/map/map.model';
@@ -52,6 +52,7 @@ const LiveLayerLegend = ({
   const { t } = useTranslation();
   const { entity, map, schools } = useStore($mapRoutes);
   const paintData = useStore($stylePaintData);
+  const nonGovLegendMode = useStore($nonGovLegendMode);
   const {
     currentLayerLegendsByEntity,
     globalLayerDataByEntity,
@@ -162,7 +163,9 @@ const LiveLayerLegend = ({
               }[key] ?? label)
             : label;
           const legendColor =
-            legends.colors[key] ?? paintData[key] ?? paintData.unknown;
+            key === 'unknown' && nonGovLegendMode === 'mutedUnknown'
+              ? paintData.nonGov
+              : (legends.colors[key] ?? paintData[key] ?? paintData.unknown);
           const liveMetricFill =
             paintData[ConnectivityStatusDistribution.connected];
 

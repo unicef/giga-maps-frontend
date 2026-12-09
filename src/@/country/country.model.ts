@@ -55,14 +55,16 @@ export const $nonGovDotOptions = combine({
   isCountryEngaged: $isCountryEngaged,
 });
 
-export type NonGovLegendMode = 'none' | 'extra' | 'only';
+// 'extra': global view lists a Non-gov data row; 'mutedUnknown': a non-engaged country
+// draws its Unknown mark in the non-gov colour.
+export type NonGovLegendMode = 'none' | 'extra' | 'mutedUnknown';
 export const $nonGovLegendMode = combine(
   $mapRoutes,
   $countries,
   $isCountryEngaged,
   (routes, countries, isCountryEngaged): NonGovLegendMode => {
     if (routes.map) return hasNonEngagedCountries(countries) ? 'extra' : 'none';
-    return isCountryEngaged ? 'none' : 'only';
+    return isCountryEngaged ? 'none' : 'mutedUnknown';
   },
 );
 $country.on(countryTranslationFx.doneData, (state, payload) => {

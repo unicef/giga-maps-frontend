@@ -334,6 +334,7 @@ const addEntityDotEvents = (map: Map) => {
       entityType,
       geopoint: feature.geometry as GeoJSONPoint,
       allowDublicateSchoolIds: true,
+      countryId: Number(feature.properties?.country_id) || undefined,
     });
   });
 
@@ -893,22 +894,14 @@ const syncLayerZoomRange = (
   map.setLayerZoomRange(id, minzoom, maxzoom);
 };
 
-/**
- * Reuse an existing layer only when it reads from the expected source.
- * Global and country views create status layers with the same id on different
- * sources; reusing the other view's layer would show it in place of the new one,
- * and it then disappears together with its own source (no status dots while the
- * layer is selected). Such a layer is removed, with its click handler, so the
- * caller re-creates it on `source`.
- * Returns true when the existing layer was reused.
- */
 export type NonGovDotOptions = {
   engagedCountryIds: number[] | null;
   isCountryEngaged: boolean;
 };
 
-export const withNonGovColor = (
-  color: unknown[],
+// Only Unknown dots are muted outside engaged countries; dots with data keep their colour.
+export const getUnknownDotColor = (
+  unknownColor: string,
   {
     nonGovColor,
     isGlobalView,
@@ -918,18 +911,35 @@ export const withNonGovColor = (
     isGlobalView: boolean;
     nonGovDots?: NonGovDotOptions;
   },
-) => {
-  if (!nonGovDots) return color;
-  if (!isGlobalView) return nonGovDots.isCountryEngaged ? color : nonGovColor;
+): string | unknown[] => {
+  if (!nonGovDots) return unknownColor;
+  if (!isGlobalView) {
+    return nonGovDots.isCountryEngaged ? unknownColor : nonGovColor;
+  }
   const { engagedCountryIds } = nonGovDots;
-  if (!engagedCountryIds) return color;
+  if (!engagedCountryIds) return unknownColor;
   const colorByCountry = engagedCountryIds.length
-    ? ['match', ['get', 'country_id'], engagedCountryIds, color, nonGovColor]
+    ? [
+        'match',
+        ['get', 'country_id'],
+        engagedCountryIds,
+        unknownColor,
+        nonGovColor,
+      ]
     : nonGovColor;
   // Tiles cached before the backend added `country_id` keep their usual colours.
-  return ['case', ['has', 'country_id'], colorByCountry, color];
+  return ['case', ['has', 'country_id'], colorByCountry, unknownColor];
 };
 
+/**
+ * Reuse an existing layer only when it reads from the expected source.
+ * Global and country views create status layers with the same id on different
+ * sources; reusing the other view's layer would show it in place of the new one,
+ * and it then disappears together with its own source (no status dots while the
+ * layer is selected). Such a layer is removed, with its click handler, so the
+ * caller re-creates it on `source`.
+ * Returns true when the existing layer was reused.
+ */
 const reuseLayerOnSameSource = (
   map: Map,
   {
@@ -1011,19 +1021,21 @@ export const createSchoolLayer = (
   },
 ): void => {
   const connectivityStatusColors = paintData;
-  const circleColor = withNonGovColor(
-    [
-      ...mapPaintData.connectivityStatus['circle-color'],
-      ConnectivityStatusDistribution.connected,
-      connectivityStatusColors.connected,
-      ConnectivityStatusDistribution.notConnected,
-      connectivityStatusColors.not_connected,
-      ConnectivityStatusDistribution.unknown,
-      connectivityStatusColors.unknown,
-      connectivityStatusColors.unknown,
-    ],
-    { nonGovColor: paintData.nonGov, isGlobalView: mapRoute.map, nonGovDots },
-  );
+  const unknownColor = getUnknownDotColor(paintData.unknown, {
+    nonGovColor: paintData.nonGov,
+    isGlobalView: mapRoute.map,
+    nonGovDots,
+  });
+  const circleColor = [
+    ...mapPaintData.connectivityStatus['circle-color'],
+    ConnectivityStatusDistribution.connected,
+    connectivityStatusColors.connected,
+    ConnectivityStatusDistribution.notConnected,
+    connectivityStatusColors.not_connected,
+    ConnectivityStatusDistribution.unknown,
+    unknownColor,
+    unknownColor,
+  ];
   if (reuseLayerOnSameSource(map, { id, source, options })) {
     if (nonGovDots) map.setPaintProperty(id, 'circle-color', circleColor as any);
     return;
@@ -1091,20 +1103,22 @@ export const createEntitySymbolLayer = (
   },
 ): void => {
   const connectivityStatusColors = paintData;
+  const unknownColor = getUnknownDotColor(paintData.unknown, {
+    nonGovColor: paintData.nonGov,
+    isGlobalView: mapRoute.map,
+    nonGovDots,
+  });
   // Build text-color expression matching the same connectivity_status logic as circle-color
-  const textColor = withNonGovColor(
-    [
-      ...mapPaintData.connectivityStatus['circle-color'],
-      ConnectivityStatusDistribution.connected,
-      connectivityStatusColors.connected,
-      ConnectivityStatusDistribution.notConnected,
-      connectivityStatusColors.not_connected,
-      ConnectivityStatusDistribution.unknown,
-      connectivityStatusColors.unknown,
-      connectivityStatusColors.unknown,
-    ],
-    { nonGovColor: paintData.nonGov, isGlobalView: mapRoute.map, nonGovDots },
-  );
+  const textColor = [
+    ...mapPaintData.connectivityStatus['circle-color'],
+    ConnectivityStatusDistribution.connected,
+    connectivityStatusColors.connected,
+    ConnectivityStatusDistribution.notConnected,
+    connectivityStatusColors.not_connected,
+    ConnectivityStatusDistribution.unknown,
+    unknownColor,
+    unknownColor,
+  ];
   if (reuseLayerOnSameSource(map, { id, source, options })) {
     if (nonGovDots) {
       map.setPaintProperty(id, 'text-color', textColor as any);
@@ -1151,6 +1165,7 @@ export const createEntitySymbolLayer = (
 const getConnectivityPaint = (
   colorsConnectivity: StylePaintData,
   isDynamicLayer: boolean,
+  unknownColor: string | unknown[],
 ) => {
   const countryCode = $countryCode.getState();
   const currentCountryPaintData =
@@ -1177,7 +1192,7 @@ const getConnectivityPaint = (
         ConnectivityDistribution.bad,
         colorsConnectivity.bad,
         ConnectivityDistribution.unknown,
-        colorsConnectivity.unknown,
+        unknownColor,
         Colors.TRANSPARENT,
       ],
       Colors.TRANSPARENT,
@@ -1188,6 +1203,7 @@ const getConnectivityPaint = (
 export const getCoveragePaint = (
   colors: StylePaintData,
   isDynamicLayer: boolean,
+  unknownColor: string | unknown[] = colors.unknown,
 ) => {
   return {
     ...mapPaintData.coverage,
@@ -1206,8 +1222,8 @@ export const getCoveragePaint = (
       ConnectivityDistribution.bad,
       colors.bad,
       ConnectivityDistribution.unknown,
-      colors.unknown,
-      colors.unknown, // Default color for other cases
+      unknownColor,
+      unknownColor, // Default color for other cases
     ],
   } as unknown as CirclePaint;
 };
@@ -1217,15 +1233,24 @@ const getPaintData = ({
   isLive,
   paintData,
   isDynamicLayer,
+  isGlobalView,
+  nonGovDots,
 }: {
   isLive?: boolean;
   isDynamicLayer: boolean;
   paintData: StylePaintData;
+  isGlobalView: boolean;
+  nonGovDots?: NonGovDotOptions;
 }): undefined | CirclePaint => {
+  const unknownColor = getUnknownDotColor(paintData.unknown, {
+    nonGovColor: paintData.nonGov,
+    isGlobalView,
+    nonGovDots,
+  });
   if (isLive) {
-    return getConnectivityPaint(paintData, isDynamicLayer);
+    return getConnectivityPaint(paintData, isDynamicLayer, unknownColor);
   } else {
-    return getCoveragePaint(paintData, isDynamicLayer);
+    return getCoveragePaint(paintData, isDynamicLayer, unknownColor);
   }
 };
 
@@ -1241,6 +1266,7 @@ export const createSelectedLayer = (
     isLive,
     isMobile,
     entityConfig,
+    nonGovDots,
   }: {
     id: string;
     isDynamicLayer: boolean;
@@ -1251,11 +1277,22 @@ export const createSelectedLayer = (
     isMobile: boolean;
     entityConfig?: EntityConfig;
     mapRoute: ChangeLayerOptions['mapRoute'];
+    nonGovDots?: NonGovDotOptions;
   },
 ): void => {
+  const selectedPaint = getPaintData({
+    isLive,
+    paintData,
+    isDynamicLayer,
+    isGlobalView: mapRoute.map,
+    nonGovDots,
+  });
   if (map.getLayer(id)) {
     syncLayerZoomRange(map, id, options);
     map.setLayoutProperty(id, 'visibility', 'visible');
+    if (nonGovDots && selectedPaint) {
+      map.setPaintProperty(id, 'circle-color', selectedPaint['circle-color']);
+    }
     registerDevMultipleSchoolSameLocationHighlight({
       map,
       id,
@@ -1266,10 +1303,7 @@ export const createSelectedLayer = (
     });
     return;
   }
-  const paint = withEntityCircleRadius(
-    getPaintData({ isLive, paintData, isDynamicLayer }),
-    entityConfig,
-  );
+  const paint = withEntityCircleRadius(selectedPaint, entityConfig);
 
   createCircleLayer(
     map,
@@ -1320,6 +1354,7 @@ export const createSelectedSymbolLayer = (
     isLive,
     isMobile,
     entityConfig,
+    nonGovDots,
   }: {
     id: string;
     symbol: string;
@@ -1331,6 +1366,7 @@ export const createSelectedSymbolLayer = (
     isMobile: boolean;
     entityConfig?: EntityConfig;
     mapRoute: ChangeLayerOptions['mapRoute'];
+    nonGovDots?: NonGovDotOptions;
   },
 ): void => {
   const isAnimatedSymbol = Boolean(isLive);
@@ -1339,7 +1375,13 @@ export const createSelectedSymbolLayer = (
     entityConfig,
     isAnimatedSymbol ? symbolPulseScaleRange.minScale : 1,
   );
-  const paint = getPaintData({ isLive, paintData, isDynamicLayer });
+  const paint = getPaintData({
+    isLive,
+    paintData,
+    isDynamicLayer,
+    isGlobalView: mapRoute.map,
+    nonGovDots,
+  });
   const textColor =
     (paint as Record<string, unknown> | undefined)?.['circle-color'] ??
     paintData.unknown;

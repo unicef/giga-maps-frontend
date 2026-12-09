@@ -63,10 +63,11 @@ const SchoolStatusLegend = ({
   const schoolStatusStats =
     globalStatsByEntity[currentEntityType]?.connected_entities;
   const nonGovLegendMode = useStore($nonGovLegendMode);
-  const connectivityStatuses =
-    nonGovLegendMode === 'only'
-      ? []
-      : Object.values(ConnectivityStatusDistribution);
+  const connectivityStatuses = Object.values(ConnectivityStatusDistribution);
+  const getStatusColor = (key: ConnectivityStatusDistribution) =>
+    key === unknown && nonGovLegendMode === 'mutedUnknown'
+      ? paintData.nonGov
+      : paintData[key];
 
   const handleSchoolStatusLayerChange = (key: string) => {
     const newStatus = !schoolStatusCheckedStatus[key];
@@ -141,7 +142,7 @@ const SchoolStatusLegend = ({
             <LegendHint label={t(ConnectivityStatusNames[key])}>
               <div className="flex! min-w-0! items-center! gap-2!">
                 <EntityLegendIndicator
-                  color={paintData[key]}
+                  color={getStatusColor(key)}
                   entityType={entityType}
                 />
                 {isLoading ? (
@@ -169,23 +170,9 @@ const SchoolStatusLegend = ({
           ) : null}
         </div>
       ))}
-      {nonGovLegendMode !== 'none' ? (
+      {nonGovLegendMode === 'extra' ? (
         <div className="mt-3! flex! w-full! items-center! justify-start! gap-3!">
           <div className="flex! min-w-0! items-center!">
-            {shouldShowControls ? (
-              <input
-                aria-label={t('non-gov-data')}
-                checked
-                className={cn(
-                  checkboxClassName,
-                  'disabled:cursor-default! disabled:opacity-60!',
-                )}
-                disabled
-                id="school-status-non-gov"
-                readOnly
-                type="checkbox"
-              />
-            ) : null}
             <LegendHint label={t('non-gov-data-tooltip')}>
               <div
                 className="flex! min-w-0! items-center! gap-2! rounded-sm! outline-none! focus-visible:ring-2! focus-visible:ring-ring!"

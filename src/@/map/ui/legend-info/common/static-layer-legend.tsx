@@ -3,9 +3,10 @@ import { useStore } from 'effector-react';
 import { Info } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-import { $country } from '~/@/country/country.model';
+import { $country, $nonGovLegendMode } from '~/@/country/country.model';
 import { EntityType } from '~/@/entities/types/base-entity.type';
 import EntityLegendIndicator from '~/@/entities/ui/entity-legend-indicator';
+import { $stylePaintData } from '~/@/map/map.model';
 import {
   ConnectivityBenchMarks,
   ConnectivityDistribution,
@@ -57,6 +58,8 @@ const StaticLayerLegend = ({
     useStore($connectivityBenchMarkByEntity)[entityType] ??
     ConnectivityBenchMarks.global;
   const countryObj = useStore($country);
+  const nonGovLegendMode = useStore($nonGovLegendMode);
+  const paintData = useStore($stylePaintData);
   const countryBenchmarkDescriptions =
     countryObj?.benchmark_metadata?.layer_descriptions;
   const isNational = connectivityBenchMark === ConnectivityBenchMarks.national;
@@ -134,7 +137,11 @@ const StaticLayerLegend = ({
               <LegendHint label={tooltipLabel}>
                 <div className="flex! min-w-0! items-center! gap-2!">
                   <EntityLegendIndicator
-                    color={legends.colors[key]}
+                    color={
+                      key === 'unknown' && nonGovLegendMode === 'mutedUnknown'
+                        ? paintData.nonGov
+                        : legends.colors[key]
+                    }
                     entityType={entityType}
                   />
                   {isLoading ? (
