@@ -74,9 +74,7 @@ describe('SchoolStatusLegend non-gov data row', () => {
     fireEvent.focus(screen.getByTestId('non-gov-legend-row'));
 
     expect(
-      (
-        await screen.findAllByText(/short description of what non-gov data is/)
-      )[0],
+      (await screen.findAllByText(/open sources such as OpenStreetMap/))[0],
     ).toBeInTheDocument();
   });
 });

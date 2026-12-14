@@ -195,7 +195,7 @@
   "schools-mapped": "escuelas mapeadas",
   "connectivity-status": "Estado de conectividad",
   "non-gov-data": "Datos no gubernamentales",
-  "non-gov-data-tooltip": "Provisional: una breve descripción de qué son los datos no gubernamentales y de dónde proceden.",
+  "non-gov-data-tooltip": "Datos no gubernamentales: ubicaciones procedentes de fuentes abiertas, como OpenStreetMap, no facilitadas por el gobierno.",
   "cellular-coverage": "Cobertura celular",
   "map-navigation": "Navegación del mapa",
   "map-legend": "Leyenda del mapa",
