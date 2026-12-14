@@ -42,7 +42,7 @@ describe('SchoolStatusLegend non-gov data row', () => {
     renderLegend(true);
 
     expect(screen.getByText('Connected')).toBeInTheDocument();
-    expect(screen.queryByText('Non-gov data')).not.toBeInTheDocument();
+    expect(screen.queryByText('Non-government source')).not.toBeInTheDocument();
   });
 
   test('global view: non-gov data is listed after the statuses, without checkbox', () => {
@@ -50,7 +50,10 @@ describe('SchoolStatusLegend non-gov data row', () => {
     renderLegend(false);
 
     expect(screen.getByText('Connected')).toBeInTheDocument();
-    expect(screen.getByText('Non-gov data')).toBeInTheDocument();
+    const nonGovRow = screen.getByText('Non-government source');
+    expect(screen.getByText('Unknown').compareDocumentPosition(nonGovRow)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
@@ -60,7 +63,7 @@ describe('SchoolStatusLegend non-gov data row', () => {
 
     expect(screen.getByText('Connected')).toBeInTheDocument();
     expect(screen.getByText('Unknown')).toBeInTheDocument();
-    expect(screen.queryByText('Non-gov data')).not.toBeInTheDocument();
+    expect(screen.queryByText('Non-government source')).not.toBeInTheDocument();
     expect(screen.getAllByRole('checkbox')).toHaveLength(3);
     screen
       .getAllByRole('checkbox')
@@ -74,7 +77,7 @@ describe('SchoolStatusLegend non-gov data row', () => {
     fireEvent.focus(screen.getByTestId('non-gov-legend-row'));
 
     expect(
-      (await screen.findAllByText(/open sources such as OpenStreetMap/))[0],
+      (await screen.findAllByText(/sources other than national ministries/))[0],
     ).toBeInTheDocument();
   });
 });

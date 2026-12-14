@@ -55,7 +55,7 @@ export const $nonGovDotOptions = combine({
   isCountryEngaged: $isCountryEngaged,
 });
 
-// 'extra': global view lists a Non-gov data row; 'mutedUnknown': a non-engaged country
+// 'extra': global view lists a Non-government source row; 'mutedUnknown': a non-engaged country
 // draws its Unknown mark in the non-gov colour.
 export type NonGovLegendMode = 'none' | 'extra' | 'mutedUnknown';
 export const $nonGovLegendMode = combine(
