@@ -708,7 +708,7 @@ const FormCountry = ({ isEdit, countryItemId }: { isEdit: boolean, countryItemId
                 onChange={(e) => onUdpateCountryForm([e.target.name, e.target.value])}
               >
                 <SelectItem value="government" text="Government" />
-                <SelectItem value="osm" text="OSM" />
+                <SelectItem value="osm" text="Non-government data source" />
                 <SelectItem value="not_mapped" text="Not mapped" />
               </Select>
             </InputBoxWrapper>
