@@ -194,7 +194,7 @@
   "schools-mapped": "schools mapped",
   "connectivity-status": "Connectivity status",
   "non-gov-data": "Non-gov data",
-  "non-gov-data-tooltip": "Placeholder: a short description of what non-gov data is and where it comes from.",
+  "non-gov-data-tooltip": "Non-government data: locations from open sources such as OpenStreetMap, not provided by the government.",
   "cellular-coverage": "Cellular coverage",
   "map-navigation": "Map navigation",
   "map-legend": "Map legend",
