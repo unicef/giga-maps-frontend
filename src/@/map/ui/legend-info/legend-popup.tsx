@@ -257,7 +257,7 @@ const LegendPopup = ({
       </div>
       <div
         className={cn(
-          'bg-popover! flex! gap-[var(--legend-section-gap)]! p-3.5! max-md:max-h-[min(24rem,calc(100vh-10rem))]! max-md:overflow-y-auto! max-md:p-3!',
+          'bg-popover! flex! gap-[var(--legend-section-gap)]! p-3.5! max-md:max-h-[min(27rem,calc(100vh-17.5rem))]! max-md:overflow-y-auto! max-md:p-3!',
           isCompactLegend ? 'flex-col!' : 'flex-wrap!',
         )}
         data-testid="legend-expanded-view"
