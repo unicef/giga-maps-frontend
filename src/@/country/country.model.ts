@@ -55,8 +55,8 @@ export const $nonGovDotOptions = combine({
   isCountryEngaged: $isCountryEngaged,
 });
 
-// 'extra': global view lists a Non-government source row; 'muted': a non-engaged country
-// draws every status mark in the non-gov colour.
+// 'extra': global view adds a Non-government source row to the statuses; 'muted': a
+// non-engaged country shows only that row, and its speed/coverage marks in the non-gov colour.
 export type NonGovLegendMode = 'none' | 'extra' | 'muted';
 export const $nonGovLegendMode = combine(
   $mapRoutes,

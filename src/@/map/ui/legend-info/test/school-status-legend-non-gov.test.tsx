@@ -57,17 +57,14 @@ describe('SchoolStatusLegend non-gov data row', () => {
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
-  test('non-engaged country: the three statuses as filters, no non-gov row', () => {
+  test('non-engaged country: only the non-gov row, without filters', () => {
     setNonGovLegendMode('muted');
     renderLegend(true);
 
-    expect(screen.getByText('Connected')).toBeInTheDocument();
-    expect(screen.getByText('Unknown')).toBeInTheDocument();
-    expect(screen.queryByText('Non-government source')).not.toBeInTheDocument();
-    expect(screen.getAllByRole('checkbox')).toHaveLength(3);
-    screen
-      .getAllByRole('checkbox')
-      .forEach((checkbox) => expect(checkbox).toBeEnabled());
+    expect(screen.getByText('Non-government source')).toBeInTheDocument();
+    expect(screen.queryByText('Connected')).not.toBeInTheDocument();
+    expect(screen.queryByText('Unknown')).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
   test('focusing the row opens its tooltip', async () => {

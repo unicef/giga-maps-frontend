@@ -63,11 +63,11 @@ const SchoolStatusLegend = ({
   const schoolStatusStats =
     globalStatsByEntity[currentEntityType]?.connected_entities;
   const nonGovLegendMode = useStore($nonGovLegendMode);
-  const connectivityStatuses = Object.values(ConnectivityStatusDistribution);
-  const getStatusColor = (key: ConnectivityStatusDistribution) =>
+  // Every dot of a non-engaged country shares one colour, so its statuses collapse into one row.
+  const connectivityStatuses =
     nonGovLegendMode === 'muted'
-      ? paintData.nonGov
-      : paintData[key];
+      ? []
+      : Object.values(ConnectivityStatusDistribution);
 
   const handleSchoolStatusLayerChange = (key: string) => {
     const newStatus = !schoolStatusCheckedStatus[key];
@@ -142,7 +142,7 @@ const SchoolStatusLegend = ({
             <LegendHint label={t(ConnectivityStatusNames[key])}>
               <div className="flex! min-w-0! items-center! gap-2!">
                 <EntityLegendIndicator
-                  color={getStatusColor(key)}
+                  color={paintData[key]}
                   entityType={entityType}
                 />
                 {isLoading ? (
@@ -170,7 +170,7 @@ const SchoolStatusLegend = ({
           ) : null}
         </div>
       ))}
-      {nonGovLegendMode === 'extra' ? (
+      {nonGovLegendMode !== 'none' ? (
         <div className="mt-3! flex! w-full! items-center! justify-start! gap-3!">
           <div className="flex! min-w-0! items-center!">
             <LegendHint label={t('non-gov-data-tooltip')}>
