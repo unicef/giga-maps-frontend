@@ -11,8 +11,8 @@ const { setNonGovLegendMode, nonGovLegendModeStore } = vi.hoisted(() => {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { createEvent, createStore } =
     require('effector') as typeof import('effector');
-  const setMode = createEvent<'none' | 'extra' | 'mutedUnknown'>();
-  const store = createStore<'none' | 'extra' | 'mutedUnknown'>('none').on(
+  const setMode = createEvent<'none' | 'extra' | 'muted'>();
+  const store = createStore<'none' | 'extra' | 'muted'>('none').on(
     setMode,
     (_, mode) => mode,
   );
@@ -58,7 +58,7 @@ describe('SchoolStatusLegend non-gov data row', () => {
   });
 
   test('non-engaged country: the three statuses as filters, no non-gov row', () => {
-    setNonGovLegendMode('mutedUnknown');
+    setNonGovLegendMode('muted');
     renderLegend(true);
 
     expect(screen.getByText('Connected')).toBeInTheDocument();

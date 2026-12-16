@@ -23,7 +23,7 @@ import {
   countryReceived,
   setSchoolFocusLatLng,
 } from '~/@/country/country.model';
-import { isUnknownDotMuted } from '~/@/country/school-data-type';
+import { isDotMuted } from '~/@/country/school-data-type';
 import { EntityType } from '~/@/entities';
 import {
   $activeEntityTypes,
@@ -673,15 +673,23 @@ sample({
 export const $schoolPopupConnectivityMap = $schoolClickData.map((data) =>
   data?.length ? schoolStatsMap(data[0]) : null,
 );
-// The popup's Unknown mark matches the muted dot it was opened from.
+// The popup's status marks match the muted dot it was opened from.
 export const $popupStylePaintData = combine(
   $stylePaintData,
   $nonGovDotOptions,
   $mapRoutes,
   $activeSchoolPopup,
   (paint, nonGovDots, routes, popup) =>
-    isUnknownDotMuted(nonGovDots, Boolean(routes.map), popup?.countryId)
-      ? { ...paint, unknown: paint.nonGov }
+    isDotMuted(nonGovDots, Boolean(routes.map), popup?.countryId)
+      ? {
+          ...paint,
+          connected: paint.nonGov,
+          not_connected: paint.nonGov,
+          unknown: paint.nonGov,
+          good: paint.nonGov,
+          moderate: paint.nonGov,
+          bad: paint.nonGov,
+        }
       : paint,
 );
 export const $schoolPopupData = combine({

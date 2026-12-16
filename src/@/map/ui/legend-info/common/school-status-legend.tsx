@@ -65,7 +65,7 @@ const SchoolStatusLegend = ({
   const nonGovLegendMode = useStore($nonGovLegendMode);
   const connectivityStatuses = Object.values(ConnectivityStatusDistribution);
   const getStatusColor = (key: ConnectivityStatusDistribution) =>
-    key === unknown && nonGovLegendMode === 'mutedUnknown'
+    nonGovLegendMode === 'muted'
       ? paintData.nonGov
       : paintData[key];
 

@@ -138,7 +138,7 @@ const StaticLayerLegend = ({
                 <div className="flex! min-w-0! items-center! gap-2!">
                   <EntityLegendIndicator
                     color={
-                      key === 'unknown' && nonGovLegendMode === 'mutedUnknown'
+                      nonGovLegendMode === 'muted'
                         ? paintData.nonGov
                         : legends.colors[key]
                     }

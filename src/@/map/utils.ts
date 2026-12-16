@@ -899,9 +899,8 @@ export type NonGovDotOptions = {
   isCountryEngaged: boolean;
 };
 
-// Only Unknown dots are muted outside engaged countries; dots with data keep their colour.
-export const getUnknownDotColor = (
-  unknownColor: string,
+export const getNonGovDotColor = (
+  color: string,
   {
     nonGovColor,
     isGlobalView,
@@ -912,23 +911,45 @@ export const getUnknownDotColor = (
     nonGovDots?: NonGovDotOptions;
   },
 ): string | unknown[] => {
-  if (!nonGovDots) return unknownColor;
+  if (!nonGovDots) return color;
   if (!isGlobalView) {
-    return nonGovDots.isCountryEngaged ? unknownColor : nonGovColor;
+    return nonGovDots.isCountryEngaged ? color : nonGovColor;
   }
   const { engagedCountryIds } = nonGovDots;
-  if (!engagedCountryIds) return unknownColor;
+  if (!engagedCountryIds) return color;
   const colorByCountry = engagedCountryIds.length
-    ? [
-        'match',
-        ['get', 'country_id'],
-        engagedCountryIds,
-        unknownColor,
-        nonGovColor,
-      ]
+    ? ['match', ['get', 'country_id'], engagedCountryIds, color, nonGovColor]
     : nonGovColor;
   // Tiles cached before the backend added `country_id` keep their usual colours.
-  return ['case', ['has', 'country_id'], colorByCountry, unknownColor];
+  return ['case', ['has', 'country_id'], colorByCountry, color];
+};
+
+const DOT_COLOR_KEYS = [
+  'connected',
+  'not_connected',
+  'unknown',
+  'good',
+  'moderate',
+  'bad',
+] as const;
+
+// Every dot outside engaged countries is muted, whatever its status.
+export const withNonGovDotColors = (
+  paintData: StylePaintData,
+  options: { isGlobalView: boolean; nonGovDots?: NonGovDotOptions },
+): StylePaintData => {
+  if (!options.nonGovDots) return paintData;
+  const nonGovOptions = { ...options, nonGovColor: paintData.nonGov };
+  // Mapbox accepts an expression wherever a colour string goes.
+  return {
+    ...paintData,
+    ...Object.fromEntries(
+      DOT_COLOR_KEYS.map((key) => [
+        key,
+        getNonGovDotColor(paintData[key], nonGovOptions),
+      ]),
+    ),
+  } as StylePaintData;
 };
 
 /**
@@ -1020,9 +1041,7 @@ export const createSchoolLayer = (
     nonGovDots?: NonGovDotOptions;
   },
 ): void => {
-  const connectivityStatusColors = paintData;
-  const unknownColor = getUnknownDotColor(paintData.unknown, {
-    nonGovColor: paintData.nonGov,
+  const connectivityStatusColors = withNonGovDotColors(paintData, {
     isGlobalView: mapRoute.map,
     nonGovDots,
   });
@@ -1033,8 +1052,8 @@ export const createSchoolLayer = (
     ConnectivityStatusDistribution.notConnected,
     connectivityStatusColors.not_connected,
     ConnectivityStatusDistribution.unknown,
-    unknownColor,
-    unknownColor,
+    connectivityStatusColors.unknown,
+    connectivityStatusColors.unknown,
   ];
   if (reuseLayerOnSameSource(map, { id, source, options })) {
     if (nonGovDots) map.setPaintProperty(id, 'circle-color', circleColor as any);
@@ -1102,9 +1121,7 @@ export const createEntitySymbolLayer = (
     nonGovDots?: NonGovDotOptions;
   },
 ): void => {
-  const connectivityStatusColors = paintData;
-  const unknownColor = getUnknownDotColor(paintData.unknown, {
-    nonGovColor: paintData.nonGov,
+  const connectivityStatusColors = withNonGovDotColors(paintData, {
     isGlobalView: mapRoute.map,
     nonGovDots,
   });
@@ -1116,8 +1133,8 @@ export const createEntitySymbolLayer = (
     ConnectivityStatusDistribution.notConnected,
     connectivityStatusColors.not_connected,
     ConnectivityStatusDistribution.unknown,
-    unknownColor,
-    unknownColor,
+    connectivityStatusColors.unknown,
+    connectivityStatusColors.unknown,
   ];
   if (reuseLayerOnSameSource(map, { id, source, options })) {
     if (nonGovDots) {
@@ -1165,7 +1182,6 @@ export const createEntitySymbolLayer = (
 const getConnectivityPaint = (
   colorsConnectivity: StylePaintData,
   isDynamicLayer: boolean,
-  unknownColor: string | unknown[],
 ) => {
   const countryCode = $countryCode.getState();
   const currentCountryPaintData =
@@ -1192,7 +1208,7 @@ const getConnectivityPaint = (
         ConnectivityDistribution.bad,
         colorsConnectivity.bad,
         ConnectivityDistribution.unknown,
-        unknownColor,
+        colorsConnectivity.unknown,
         Colors.TRANSPARENT,
       ],
       Colors.TRANSPARENT,
@@ -1203,7 +1219,6 @@ const getConnectivityPaint = (
 export const getCoveragePaint = (
   colors: StylePaintData,
   isDynamicLayer: boolean,
-  unknownColor: string | unknown[] = colors.unknown,
 ) => {
   return {
     ...mapPaintData.coverage,
@@ -1222,8 +1237,8 @@ export const getCoveragePaint = (
       ConnectivityDistribution.bad,
       colors.bad,
       ConnectivityDistribution.unknown,
-      unknownColor,
-      unknownColor, // Default color for other cases
+      colors.unknown,
+      colors.unknown, // Default color for other cases
     ],
   } as unknown as CirclePaint;
 };
@@ -1242,15 +1257,11 @@ const getPaintData = ({
   isGlobalView: boolean;
   nonGovDots?: NonGovDotOptions;
 }): undefined | CirclePaint => {
-  const unknownColor = getUnknownDotColor(paintData.unknown, {
-    nonGovColor: paintData.nonGov,
-    isGlobalView,
-    nonGovDots,
-  });
+  const colors = withNonGovDotColors(paintData, { isGlobalView, nonGovDots });
   if (isLive) {
-    return getConnectivityPaint(paintData, isDynamicLayer, unknownColor);
+    return getConnectivityPaint(colors, isDynamicLayer);
   } else {
-    return getCoveragePaint(paintData, isDynamicLayer, unknownColor);
+    return getCoveragePaint(colors, isDynamicLayer);
   }
 };
 
