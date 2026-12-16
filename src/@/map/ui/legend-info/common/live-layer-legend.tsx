@@ -163,7 +163,7 @@ const LiveLayerLegend = ({
               }[key] ?? label)
             : label;
           const legendColor =
-            key === 'unknown' && nonGovLegendMode === 'mutedUnknown'
+            nonGovLegendMode === 'muted'
               ? paintData.nonGov
               : (legends.colors[key] ?? paintData[key] ?? paintData.unknown);
           const liveMetricFill =

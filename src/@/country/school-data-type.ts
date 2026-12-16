@@ -28,7 +28,7 @@ export const hasNonEngagedCountries = (
       country.school_data_type !== ENGAGED_SCHOOL_DATA_TYPE,
   );
 
-export const isUnknownDotMuted = (
+export const isDotMuted = (
   {
     engagedCountryIds,
     isCountryEngaged,
