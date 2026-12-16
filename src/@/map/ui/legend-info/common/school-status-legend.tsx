@@ -171,7 +171,7 @@ const SchoolStatusLegend = ({
         </div>
       ))}
       {nonGovLegendMode === 'extra' ? (
-        <div className="mt-6! flex! w-full! items-center! justify-start! gap-3!">
+        <div className="mt-3! flex! w-full! items-center! justify-start! gap-3!">
           <div className="flex! min-w-0! items-center!">
             <LegendHint label={t('non-gov-data-tooltip')}>
               <div
