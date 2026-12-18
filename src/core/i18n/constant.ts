@@ -13,6 +13,10 @@ export const languages = [
     name: 'Português',
     code: 'pt',
   },
+  {
+    name: 'Français',
+    code: 'fr',
+  },
 
 ]
 
